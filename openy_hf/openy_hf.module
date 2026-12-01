@@ -6,7 +6,7 @@
  */
 
 use Drupal\Component\Utility\Html;
-use Drupal\core\Render\Markup;
+use Drupal\Core\Render\Markup;
 use Symfony\Component\HttpFoundation\Request;
 use Drupal\Core\Asset\AttachedAssets;
 use Drupal\Core\File\FileExists;
@@ -61,7 +61,7 @@ function openy_hf_preprocess_html(&$variables) {
     $variables['base_path'] = $base_url;
     $placeholders = $variables['#attached']['html_response_attachment_placeholders'];
     $assets = AttachedAssets::createFromRenderArray(['#attached' => $variables['page']['#attached']]);
-    $ajax_page_state = \Drupal::service('request_stack')->getCurrentRequest()->get('ajax_page_state');
+    $ajax_page_state = \Drupal::service('request_stack')->getCurrentRequest()->attributes->get('ajax_page_state');
     $assets->setAlreadyLoadedLibraries(isset($ajax_page_state) ? explode(',', $ajax_page_state['libraries']) : []);
     // Print styles - if present.
     if (isset($placeholders['styles'])) {

@@ -4,3 +4,4 @@ description: Open Y Font Settings. This module is deprecated and will be removed
 core_version_requirement: ^10 || ^11 || ^12
 package: Open Y (Deprecated)
 version: 8.x-1.0
+upgrade_tool_tracked: true

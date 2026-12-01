@@ -3,7 +3,7 @@
  * Location finder extension with Home Branch logic.
  */
 
-(function ($, Drupal, drupalSettings, once) {
+(function (Drupal, drupalSettings, once) {
 
   "use strict";
 
@@ -19,12 +19,14 @@
         // for the rest of the code.
         return;
       }
-      $(document).on('hb-location-finder-sort', function (event, el) {
-        var items = $(el).find('.views-row');
-        items.each(function (index) {
-          var weight = $(this).attr('data-hb-sort');
-          if (weight == -1) {
-            $(this).prependTo(el);
+      document.addEventListener('hb-location-finder-sort', function (event) {
+        const list = event.detail;
+        if (!list) {
+          return;
+        }
+        list.querySelectorAll('.views-row').forEach(function (row) {
+          if (Number(row.getAttribute('data-hb-sort')) === -1) {
+            list.prepend(row);
           }
         });
       });
@@ -32,27 +34,52 @@
   };
 
   /**
+   * Saves the default order of a location teaser for the correct order on change.
+   *
+   * @param {Element} teaser
+   *   Location teaser.
+   * @param {number} index
+   *   Position of the teaser in the list.
+   */
+  function saveSortOrder(teaser, index) {
+    const row = teaser.closest('.views-row');
+    if (!row) {
+      return;
+    }
+    row.setAttribute('data-hb-sort', index);
+    row.setAttribute('data-hb-sort-origin', index);
+  }
+
+  /**
+   * Attaches the plugin to the teasers of one locations list and sorts it.
+   *
+   * @param {Element} list
+   *   Locations list.
+   * @param {object} settings
+   *   Plugin settings.
+   */
+  function attachToList(list, settings) {
+    const teasers = Array.from(list.querySelectorAll(drupalSettings.home_branch.hb_location_finder.branchTeaserSelector));
+    teasers.forEach(saveSortOrder);
+    // Attach plugin instance to each location teaser.
+    // @see openy_home_branch/js/hb-plugin-base.js
+    teasers.forEach(function (teaser) {
+      Drupal.homeBranch.hbPlugin(teaser, settings);
+    });
+
+    // Trigger sort after plugin attach.
+    document.dispatchEvent(new CustomEvent('hb-location-finder-sort', { detail: list }));
+  }
+
+  /**
    * Add plugin, that related to Location Finder.
    */
   Drupal.homeBranch.plugins.push({
     name: 'hb-location-finder',
     attach: function (settings) {
-      var locationsList = $(drupalSettings.home_branch.hb_location_finder.locationsList);
-      locationsList.find(drupalSettings.home_branch.hb_location_finder.branchTeaserSelector)
-        .each(function (index) {
-          var el = $(this);
-          // Add sort attribute with default index for correct order on change.
-          el.closest('.views-row').attr('data-hb-sort', index);
-          el.closest('.views-row').attr('data-hb-sort-origin', index);
-        })
-        .each(function () {
-          // Attach plugin instance to each location teaser.
-          // @see openy_home_branch/js/hb-plugin-base.js
-          $(this).hbPlugin(settings);
-        });
-
-      // Trigger sort after plugin attach.
-      $(document).trigger('hb-location-finder-sort', locationsList);
+      document.querySelectorAll(drupalSettings.home_branch.hb_location_finder.locationsList).forEach(function (list) {
+        attachToList(list, settings);
+      });
     },
     settings: {
       selector: '.hb-location-checkbox',
@@ -65,39 +92,35 @@
         if (!this.element) {
           return;
         }
-        var selected = Drupal.homeBranch.getValue('id');
-        var branchEl = this.element.closest(this.branchTeaserSelector);
-        if ($(this.element).val() === selected) {
-          this.element.prop('checked', true);
-          branchEl.addClass('hb-selected');
-          branchEl.find('.hb-location-checkbox-wrapper label').text(this.selectedText);
-          branchEl.closest('.views-row').attr('data-hb-sort', -1);
-        }
-        else {
-          this.element.prop('checked', false);
-          branchEl.removeClass('hb-selected');
-          branchEl.find('.hb-location-checkbox-wrapper label').text(this.notSelectedText);
-          branchEl.closest('.views-row').attr('data-hb-sort', branchEl.closest('.views-row').attr('data-hb-sort-origin'));
+        const isSelected = this.element.value === Drupal.homeBranch.getValue('id');
+        const branchEl = this.element.closest(this.branchTeaserSelector);
+        const row = branchEl.closest('.views-row');
+        this.element.checked = isSelected;
+        branchEl.classList.toggle('hb-selected', isSelected);
+        branchEl.querySelectorAll('.hb-location-checkbox-wrapper label').forEach(function (label) {
+          label.textContent = isSelected ? this.selectedText : this.notSelectedText;
+        }, this);
+        if (row) {
+          row.setAttribute('data-hb-sort', isSelected ? -1 : row.getAttribute('data-hb-sort-origin'));
         }
       },
       onChange: function (event, el) {
-        if ($(el).attr('id') == this.element.attr('id')) {
+        if (el.id === this.element.id) {
           // Save selected value in сookies storage.
-          var id = ($(el).is(':checked')) ? $(el).val() : null;
-          Drupal.homeBranch.setId(id);
+          Drupal.homeBranch.setId(el.checked ? el.value : null);
         }
       },
       addMarkup: function (context) {
-        var id = context.data('hb-id');
-        var $markup = $('<div class="hb-location-checkbox-wrapper hb-checkbox-wrapper">' +
+        const id = context.dataset.hbId;
+        const markup = Drupal.homeBranch.createElement('<div class="hb-location-checkbox-wrapper hb-checkbox-wrapper">' +
           '<input type="checkbox" value="' + id + '" id="hb-location-checkbox-' + id + '" class="hb-location-checkbox">' +
           '<label for="hb-location-checkbox-' + id + '">' + this.selectedText + '</label>' +
         '</div>');
-        $markup.appendTo(context);
+        context.append(markup);
         // Save created element in plugin.
-        this.element = $markup.find('input');
+        this.element = markup.querySelector('input');
       }
     }
   });
 
-})(jQuery, Drupal, drupalSettings, once);
+})(Drupal, drupalSettings, once);

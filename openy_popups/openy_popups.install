@@ -14,7 +14,7 @@ function openy_popups_update_8001() {
 
   $config = $config_factory->getEditable('openy_popups.settings');
   $config->set('location', 'All');
-  $config->save(TRUE);
+  $config->save();
 }
 
 /**

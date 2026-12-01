@@ -2,7 +2,7 @@
  * @file
  */
 
-(function ($) {
+(function (Drupal) {
 
   Drupal.behaviors.google_search = {
     attach: function (context, settings) {
@@ -10,13 +10,13 @@
       if (context !== document) {
         return;
       }
-      var gcse = document.createElement('script');
+      const gcse = document.createElement('script');
       gcse.type = 'text/javascript';
       gcse.async = true;
       gcse.src = 'https://cse.google.com/cse.js?cx=' + settings.engine_id;
-      var s = document.getElementsByTagName('script')[0];
+      const s = document.getElementsByTagName('script')[0];
       s.parentNode.insertBefore(gcse, s);
     }
   };
 
-}(jQuery));
+}(Drupal));

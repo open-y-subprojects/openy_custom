@@ -3,37 +3,40 @@
  * Accessibility fixes for AddToCalendar JS.
  */
 
-(function ($) {
+(function (Drupal, once) {
   "use strict";
 
+  /**
+   * Opens or closes the list of calendars of one AddToCalendar widget.
+   *
+   * @param {Element} widget
+   *   The `.addtocalendar` element.
+   */
+  function toggleList(widget) {
+    const activated = widget.classList.toggle('activated');
+    widget.querySelectorAll('.atcb-list').forEach(function (list) {
+      list.style.display = activated ? 'block' : 'none';
+      list.style.visibility = activated ? 'visible' : 'hidden';
+    });
+  }
+
   Drupal.behaviors.atcFix = {
-    attach: function (context, settings) {
-      once('addtocalendar', $('.addtocalendar')).forEach(function (el) {
-        $(el).find('.atcb-link').attr('tabindex','0');
-        $(el).on('keydown', function(e) {
+    attach: function (context) {
+      once('addtocalendar', '.addtocalendar', context).forEach(function (widget) {
+        widget.querySelectorAll('.atcb-link').forEach(function (link) {
+          link.setAttribute('tabindex', '0');
+        });
+        widget.addEventListener('keydown', function (event) {
           // Trigger click behavior on the RETURN key, like regular links.
-          if (e.which == 13) {
-            el.click();
+          if (event.key === 'Enter') {
+            widget.click();
           }
         });
-        $(el).click(function () {
-          if ($(this).hasClass('activated')) {
-            $(this).removeClass('activated');
-            $(this).find('.atcb-list').css({
-              'display': 'none',
-              'visibility': 'hidden'
-            });
-          }
-          else {
-            $(this).addClass('activated');
-            $(this).find('.atcb-list').css({
-              'display': 'block',
-              'visibility': 'visible'
-            });
-          }
+        widget.addEventListener('click', function () {
+          toggleList(widget);
         });
       });
     }
   };
 
-})(jQuery);
+})(Drupal, once);

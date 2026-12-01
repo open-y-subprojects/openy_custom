@@ -3,7 +3,7 @@
  * Location finder extension with Home Branch logic.
  */
 
-(function ($, Drupal, drupalSettings) {
+(function (Drupal, drupalSettings) {
 
   "use strict";
 
@@ -15,11 +15,12 @@
     attach: function (settings) {
       // Attach plugin instance to header menu item.
       // @see openy_home_branch/js/hb-plugin-base.js
-      $('.hb-menu-selector').hbPlugin(settings);
+      Drupal.homeBranch.hbPlugin(document.querySelector('.hb-menu-selector'), settings);
     },
     settings: {
       selector: '.hb-menu-selector',
       event: 'click',
+      // List of the menu item links, filled by addMarkup.
       element: null,
       menuSelector: drupalSettings.home_branch.hb_menu_selector?.menuSelector,
       defaultTitle: drupalSettings.home_branch.hb_menu_selector?.defaultTitle,
@@ -27,17 +28,16 @@
         if (!this.element) {
           return;
         }
-        var selected = Drupal.homeBranch.getValue('id');
-        var locations = Drupal.homeBranch.getLocations();
-        if (selected) {
-          this.element.text(locations[selected]);
-        }
-        else {
-          this.element.text(this.defaultTitle);
+        const selected = Drupal.homeBranch.getValue('id');
+        const title = selected ? Drupal.homeBranch.getLocations()[selected] : this.defaultTitle;
+        if (title !== undefined) {
+          this.element.forEach(function (link) {
+            link.textContent = title;
+          });
         }
       },
       onChange: function (event, el) {
-        var selected = Drupal.homeBranch.getValue('id');
+        const selected = Drupal.homeBranch.getValue('id');
         if (!selected) {
           // Show HB locations modal.
           Drupal.homeBranch.showModal(true);
@@ -48,12 +48,16 @@
         }
       },
       addMarkup: function (context) {
-        var menu = $(this.menuSelector);
-        menu.prepend('<li><a class="hb-menu-selector" href="#">' + this.defaultTitle + '</a></li>');
+        const menus = document.querySelectorAll(this.menuSelector);
+        menus.forEach(function (menu) {
+          menu.insertAdjacentHTML('afterbegin', '<li><a class="hb-menu-selector" href="#">' + this.defaultTitle + '</a></li>');
+        }, this);
         // Save created element in plugin.
-        this.element = $(this.selector, menu);
+        this.element = Array.from(menus).flatMap(function (menu) {
+          return Array.from(menu.querySelectorAll(this.selector));
+        }, this);
       }
     }
   });
 
-})(jQuery, Drupal, drupalSettings);
+})(Drupal, drupalSettings);

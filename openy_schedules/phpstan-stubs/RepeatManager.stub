@@ -1,0 +1,32 @@
+<?php
+
+/**
+ * @file
+ * Declarations for phpstan only; the real class ships with drupal/openy_repeat.
+ *
+ * SchedulesSearchForm takes this class in its constructor. The composer
+ * package is not installed where the linters run, so phpstan-baseline.neon
+ * lists this file in scanFiles.
+ */
+
+namespace Drupal\openy_repeat;
+
+/**
+ * Members of the drupal/openy_repeat manager that the form relies on.
+ */
+class RepeatManager {
+
+  /**
+   * Gets the session instances that match the conditions.
+   *
+   * @param array $conditions
+   *   The conditions.
+   *
+   * @return array
+   *   The session instances.
+   */
+  public function getSessionInstancesByParams(array $conditions) {
+    return [];
+  }
+
+}
