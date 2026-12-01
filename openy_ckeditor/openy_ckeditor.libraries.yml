@@ -6,5 +6,4 @@ openy-ckeditor:
   js:
     js/openy_ckeditor.js: {}
   dependencies:
-    - core/jquery
     - core/drupal
