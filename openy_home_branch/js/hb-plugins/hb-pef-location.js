@@ -3,14 +3,16 @@
  * Home branch PEF extension.
  */
 
-(function ($, Drupal, drupalSettings) {
+(function (Drupal, drupalSettings) {
 
   // By default hide locations list.
-  $(drupalSettings.home_branch.hb_loc_selector_pef.locationsWrapper).hide();
-  $(drupalSettings.home_branch.hb_loc_selector_pef.locationsWrapper).after('<div style="height: 50px; margin: 30px;">' +
-    '<svg class="spinner" viewBox="0 0 50 50" data-size="normal" data-flow="centered">' +
-      '<circle class="path" cx="25" cy="25" r="20" fill="none" stroke-width="5" stroke="#93bfec"></circle>' +
-    '</svg></div>');
+  document.querySelectorAll(drupalSettings.home_branch.hb_loc_selector_pef.locationsWrapper).forEach(function (wrapper) {
+    wrapper.style.display = 'none';
+    wrapper.insertAdjacentHTML('afterend', '<div style="height: 50px; margin: 30px;">' +
+      '<svg class="spinner" viewBox="0 0 50 50" data-size="normal" data-flow="centered">' +
+        '<circle class="path" cx="25" cy="25" r="20" fill="none" stroke-width="5" stroke="#93bfec"></circle>' +
+      '</svg></div>');
+  });
 
   /**
    * Adds plugin related to PEF Schedules locations paragraph.
@@ -20,7 +22,7 @@
     attach: function (settings) {
       // Attach plugin instance to header menu item.
       // @see openy_home_branch/js/hb-plugin-base.js
-      $('.hb-menu-selector').hbPlugin(settings);
+      Drupal.homeBranch.hbPlugin(document.querySelector('.hb-menu-selector'), settings);
     },
     settings: {
       selector: null,
@@ -30,22 +32,28 @@
       event: null,
       element: null,
       init: function () {
-        var selected = Drupal.homeBranch.getValue('id');
+        const selected = Drupal.homeBranch.getValue('id');
         if (!selected) {
           // Show locations list in case Home Branch not selected.
-          $(this.locationsWrapper).show();
-          $('.spinner').hide();
+          document.querySelectorAll(this.locationsWrapper).forEach(function (wrapper) {
+            wrapper.style.display = '';
+          });
+          document.querySelectorAll('.spinner').forEach(function (spinner) {
+            spinner.style.display = 'none';
+          });
           return;
         }
-        var locations = Drupal.homeBranch.getLocations();
+        const locations = Drupal.homeBranch.getLocations();
         // Get url from paragraph's field.
-        var url = $(this.linkSelector).attr('href');
+        const url = document.querySelector(this.linkSelector)?.getAttribute('href');
         location.href = url + '/?locations=' + encodeURIComponent(locations[selected].replace('&', '%26'));
 
         // That's just for the visual effect.
-        $(this.inputSelector).find('input[value="' + locations[selected] + '"]').click();
+        document.querySelectorAll(this.inputSelector).forEach(function (container) {
+          container.querySelector('input[value="' + locations[selected] + '"]')?.click();
+        });
       }
     }
   });
 
-})(jQuery, Drupal, drupalSettings);
+})(Drupal, drupalSettings);

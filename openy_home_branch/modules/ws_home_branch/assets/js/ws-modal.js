@@ -3,7 +3,7 @@
  * Modal home branch extension override.
  */
 
-(function ($, Drupal, drupalSettings) {
+(function (Drupal) {
 
   "use strict";
 
@@ -12,12 +12,13 @@
    *
    * @type {Drupal~behavior}
    */
-  if (Drupal.homeBranch.plugins.length > 0) {
-    for (let key in Drupal.homeBranch.plugins) {
-
-      if (Drupal.homeBranch.plugins.hasOwnProperty(key) && Drupal.homeBranch.plugins[key]['name'] === 'hb-loc-modal') {
-        Drupal.homeBranch.plugins[key]['settings']['addMarkup'] = function (context) {
-          this.element = $('<div id="hb-loc-modal" class="hidden modal" tabindex="-1">' +
+  Drupal.homeBranch.plugins
+    .filter(function (plugin) {
+      return plugin.name === 'hb-loc-modal';
+    })
+    .forEach(function (plugin) {
+      plugin.settings.addMarkup = function (context) {
+          this.element = Drupal.homeBranch.createElement('<div id="hb-loc-modal" class="hidden modal" tabindex="-1">' +
             '<div class="hb-loc-modal__modal modal-dialog"" role="dialog">' +
             '<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true" class="visually-hidden">Close</span> </button>' +
             '<div class="modal-content">' +
@@ -48,18 +49,16 @@
             '</div>' +
             '</div>' +
             '</div>');
-          $('body').append(this.element);
+          document.body.append(this.element);
           this.appendOptions();
           this.handleDontAsk();
           this.bindButtons();
 
           // Let HomeBranch know how to call the modal window.
-          let self = this;
+          const self = this;
           Drupal.homeBranch.showModal = function (force) {
             self.show(force);
           };
-        };
-      }
-    }
-  }
-})(jQuery, Drupal, drupalSettings);
+      };
+    });
+})(Drupal);
