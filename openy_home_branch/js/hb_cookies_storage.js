@@ -5,6 +5,8 @@
 
 (function(Drupal, $, drupalSettings, once) {
 
+  "use strict";
+
   // Replaces core/js-cookie (removed in Drupal 12); same encoding as js-cookie.
   var cookies = {
     get: function (name) {
@@ -16,9 +18,6 @@
       document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + expires + '; path=' + path;
     }
   };
-
-
-  "use strict";
 
   Drupal.homeBranch = {
 
