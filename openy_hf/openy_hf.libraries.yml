@@ -9,4 +9,3 @@ openy_hf_generic:
     - core/jquery
     - core/drupal
     - core/drupalSettings
-    - core/jquery.once
