@@ -26,13 +26,14 @@ class OpenyCalcPreprocess {
    *     form-element.html.twig.
    */
   public function preprocessFormElementMembershipType(array &$variables): void {
-    // The body of template_preprocess_form_element() moved to a service in
-    // Drupal 12.
-    if (function_exists('template_preprocess_form_element')) {
-      template_preprocess_form_element($variables);
+    // The body of template_preprocess_form_element() moved to the
+    // FormPreprocess service in Drupal 11.3, which deprecates the function;
+    // Drupal 12 removes it.
+    if (class_exists(FormPreprocess::class)) {
+      \Drupal::service(FormPreprocess::class)->preprocessFormElement($variables);
     }
     else {
-      \Drupal::service(FormPreprocess::class)->preprocessFormElement($variables);
+      template_preprocess_form_element($variables);
     }
     $variables['element_variables'] = $variables['element']['#element_variables'];
   }
