@@ -3,5 +3,5 @@ google_search:
   js:
     js/google_search.js: {}
   dependencies:
-    - core/jquery
+    - core/drupal
     - core/drupalSettings
