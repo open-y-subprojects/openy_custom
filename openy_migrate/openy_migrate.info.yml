@@ -7,3 +7,4 @@ version: 8.x-1.0
 dependencies:
   - migrate_tools:migrate_tools
   - migrate_plus:migrate_plus
+upgrade_tool_tracked: true

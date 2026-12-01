@@ -3,3 +3,4 @@ type: module
 description: Enable cross-domain tracking through TrustedRedirectResponse based on certain cookies and domains.
 package: YMCA Website Services
 core_version_requirement: ^10 || ^11 || ^12
+upgrade_tool_tracked: true

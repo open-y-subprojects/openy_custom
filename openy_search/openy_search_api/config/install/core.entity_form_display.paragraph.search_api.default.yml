@@ -3,7 +3,7 @@ status: true
 dependencies:
   config:
     - paragraphs.paragraphs_type.search_api
-id: paragraph.google_search.default
+id: paragraph.search_api.default
 targetEntityType: paragraph
 bundle: search_api
 mode: default

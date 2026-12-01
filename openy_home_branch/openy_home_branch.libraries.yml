@@ -7,7 +7,6 @@ cookies_storage:
     - core/drupalSettings
     - core/jquery
     - core/once
-    - core/js-cookie
 
 hb_plugin_base:
   version: 0.1
@@ -16,7 +15,6 @@ hb_plugin_base:
   dependencies:
     - core/drupal
     - core/jquery
-    - core/jquery.once
     - core/drupalSettings
     - openy_home_branch/cookies_storage
 

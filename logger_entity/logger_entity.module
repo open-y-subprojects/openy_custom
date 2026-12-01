@@ -6,6 +6,7 @@
  */
 
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\logger_entity\Theme\LoggerEntityPreprocess;
 
 /**
  * Implements hook_help().
@@ -26,19 +27,29 @@ function logger_entity_help($route_name, RouteMatchInterface $route_match) {
 }
 
 /**
+ * Prepares variables for Logger Entity templates.
+ *
+ * Cores before 11.2 ignore 'initial preprocess' and find this function; 11.2
+ * and later skip it when the hook has an initial preprocess, and 12 never
+ * looks for it.
+ */
+function template_preprocess_logger_entity(array &$variables) {
+  (new LoggerEntityPreprocess())->preprocessLoggerEntity($variables);
+}
+
+/**
  * Implements hook_theme().
  */
 function logger_entity_theme() {
   $theme = [];
   $theme['logger_entity'] = [
     'render element' => 'elements',
-    'file' => 'logger_entity.page.inc',
     'template' => 'logger_entity',
+    'initial preprocess' => LoggerEntityPreprocess::class . ':preprocessLoggerEntity',
   ];
   $theme['logger_entity_content_add_list'] = [
     'render element' => 'content',
     'variables' => ['content' => NULL],
-    'file' => 'logger_entity.page.inc',
   ];
   return $theme;
 }

@@ -11,3 +11,4 @@ dependencies:
   - paragraphs:paragraphs
   - pathauto:pathauto
   - openy:openy_search
+upgrade_tool_tracked: true

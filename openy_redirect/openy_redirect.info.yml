@@ -6,3 +6,4 @@ package: Open Y
 version: 8.x-1.0
 dependencies:
   - redirect:redirect
+upgrade_tool_tracked: true

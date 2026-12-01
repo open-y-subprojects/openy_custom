@@ -3,4 +3,7 @@ openy_interstitial:
   js:
     js/openy-interstitial.js: {}
   dependencies:
+    - core/drupal
+    - core/drupal.dialog
     - core/drupalSettings
+    - core/once

@@ -7,3 +7,4 @@ core_version_requirement: ^10 || ^11 || ^12
 configure: openy_system.modules_list
 dependencies:
   - drupal:migrate
+upgrade_tool_tracked: true
