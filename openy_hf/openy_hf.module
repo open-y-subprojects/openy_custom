@@ -61,8 +61,10 @@ function openy_hf_preprocess_html(&$variables) {
     $variables['base_path'] = $base_url;
     $placeholders = $variables['#attached']['html_response_attachment_placeholders'];
     $assets = AttachedAssets::createFromRenderArray(['#attached' => $variables['page']['#attached']]);
-    $ajax_page_state = \Drupal::service('request_stack')->getCurrentRequest()->get('ajax_page_state');
-    $assets->setAlreadyLoadedLibraries(isset($ajax_page_state) ? explode(',', $ajax_page_state['libraries']) : []);
+    $request = \Drupal::service('request_stack')->getCurrentRequest();
+    // ajax_page_state is a query or form parameter; Request::get() read both.
+    $ajax_page_state = $request->query->all('ajax_page_state') ?: $request->request->all('ajax_page_state');
+    $assets->setAlreadyLoadedLibraries(isset($ajax_page_state['libraries']) ? explode(',', $ajax_page_state['libraries']) : []);
     // Print styles - if present.
     if (isset($placeholders['styles'])) {
       // Optimize CSS if necessary, but only during normal site operation.
