@@ -3,5 +3,8 @@
   "description": "Custom core modules for Open Y distrubution.",
   "type": "drupal-module",
   "license": "GPL-2.0+",
+  "require": {
+    "drupal/datetime_flatpickr": "^3.0"
+  },
   "minimum-stability": "dev"
 }

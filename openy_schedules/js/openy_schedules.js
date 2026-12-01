@@ -1,23 +1,30 @@
-(function($) {
-  "use strict";
+(function (Drupal, once) {
+  'use strict';
+
+  const FORM_SELECTOR = '.openy-schedules-search-form';
+  const SELECT_SELECTOR = '.js-form-type-select select';
 
   function getCookie(name) {
-    const nameEQ = name + "=";
-    const ca = document.cookie.split(";");
+    const nameEQ = name + '=';
+    const ca = document.cookie.split(';');
     for (let i = 0; i < ca.length; i++) {
       let c = ca[i].trim();
       if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
     }
     return null;
   }
+
   /**
-   * Triggered by AJAX action for updating browser URL query options and browser's history.
+   * Updates the browser URL query options and the browser's history.
    *
-   * @param parameters
+   * Runs as the response of the schedulesAjaxAction Ajax command.
+   *
+   * @param {object} parameters
+   *   The submitted form values.
    */
-  $.fn.schedulesAjaxAction = function(parameters) {
-    var params = [];
-    for (var key in parameters) {
+  function updateUrl(parameters) {
+    const params = [];
+    Object.keys(parameters).forEach(function (key) {
       // Skip some form keys.
       if (
         parameters[key].length >= 1 &&
@@ -41,233 +48,240 @@
       if (key === 'display' && parameters[key] !== 0 && parameters[key] !== null) {
         params.push(key + '=' + parameters[key]);
       }
-    }
+    });
     history.replaceState({}, '', window.location.pathname + '?' + params.join('&'));
-  };
-
-  /**
-   * Break down query string and build an array.
-   *
-   * @param url string
-   *   String url, with possible parameters.
-   *
-   * @returns {Array}
-   */
-  function getUrlParams(url) {
-    var query_array = [], hash, params = [], value = '';
-    var link_url_split = url.split('?');
-    var param_string = link_url_split[1];
-    if(param_string !== undefined){
-      params = param_string.split('&');
-      for(var i = 0; i < params.length; i++){
-        hash = params[i].split('=');
-        value = decodeURI(hash[1]);
-        query_array[decodeURI(hash[0])] = value;
-      }
-    }
-
-    return query_array;
   }
 
-  Drupal.behaviors.openy_schedules = {
-    attach: function(context, settings) {
-      // Makes all select elements read-only when the Week View checkbox state is changed.
-      var form = $('.openy-schedules-search-form');
-      form.find('.js-form-item-display input')
-        .on('change', function() {
-          form.find('.js-form-type-select select').attr('readonly', true);
-        });
+  Drupal.AjaxCommands.prototype.schedulesAjaxAction = function (ajax, response) {
+    updateUrl(response.parameters);
+  };
 
-      form.find(':input.openy-schedule-datepicker').datepicker({
-        onClose: function(dateText, inst) {
-          // Make all form elements readonly. AJAX will remove this attribute.
-          form.find(':input').attr('readonly', true);
-        }
+  function setReadonly(elements) {
+    elements.forEach(function (element) {
+      element.setAttribute('readonly', true);
+    });
+  }
+
+  function removeReadonly(elements) {
+    elements.forEach(function (element) {
+      element.removeAttribute('readonly');
+    });
+  }
+
+  function formOf(element) {
+    return element.closest(FORM_SELECTOR);
+  }
+
+  function selectsOf(form) {
+    return form.querySelectorAll(SELECT_SELECTOR);
+  }
+
+  function showFilters(form) {
+    form.querySelector('.selects-container').classList.remove('hidden-xs');
+    form.querySelector('.close-filters').classList.remove('hidden');
+    form.querySelector('.filters-container').classList.add('hidden');
+  }
+
+  function hideFilters(form) {
+    form.querySelector('.selects-container').classList.add('hidden-xs');
+    form.querySelector('.add-filters').classList.remove('hidden');
+    form.querySelector('.filters-container').classList.remove('hidden');
+  }
+
+  function unselectOption(form, id) {
+    form.querySelectorAll('select option[value="' + id + '"]').forEach(function (option) {
+      option.removeAttribute('selected');
+    });
+  }
+
+  function submit(form) {
+    setReadonly(selectsOf(form));
+    form.querySelector('.js-form-submit').click();
+  }
+
+  /**
+   * Restores the form after the schedules form Ajax request is done.
+   */
+  function onFormAjaxSuccess() {
+    const form = document.querySelector(FORM_SELECTOR);
+    if (!form) return;
+    removeReadonly(selectsOf(form));
+    removeReadonly(form.querySelectorAll('input.openy-schedule-datepicker'));
+    const filtersContainer = form.querySelector('.filters-container');
+    filtersContainer.classList.add('hidden');
+    if (form.querySelector('.filter')) {
+      filtersContainer.classList.remove('hidden');
+    }
+    form.querySelector('.add-filters').classList.remove('hidden');
+    form.querySelector('.close-filters').classList.add('hidden');
+    form.querySelector('.selects-container').classList.add('hidden-xs');
+  }
+
+  function isScheduleFormAjax(ajax) {
+    const formId = ajax.element && ajax.element.form && ajax.element.form.querySelector('input[name="form_id"]');
+    return Boolean(formId) && formId.value === 'openy_schedules_search_form';
+  }
+
+  // Core runs the Ajax commands in a queue, so the form is restored once they are done.
+  function wrapAjaxSuccess() {
+    const success = Drupal.Ajax.prototype.success;
+    Drupal.Ajax.prototype.success = function (response, status) {
+      const done = success.call(this, response, status);
+      if (!isScheduleFormAjax(this)) return done;
+      return Promise.resolve(done).then(function (result) {
+        onFormAjaxSuccess();
+        return result;
       });
+    };
+  }
 
-    once('openy-schedules-ajax-success', document).forEach(function () {
-      $(document).ajaxSuccess(function (e, xhr, settings) {
-        if (settings.data && settings.data.match('form_id=openy_schedules_search_form')) {
-          var form = $('.openy-schedules-search-form');
-          form.find('.js-form-type-select select').removeAttr('readonly');
-          form.find(':input.openy-schedule-datepicker').removeAttr('readonly');
-          form.find('.filters-container').addClass('hidden');
-          if (form.find('.filter').length !== 0) {
-            form.find('.filters-container').removeClass('hidden');
-          }
-          form.find('.add-filters').removeClass('hidden');
-          form.find('.close-filters').addClass('hidden');
-          form.find('.selects-container').addClass('hidden-xs');
-        }
+  function bindDisplayToggle(input) {
+    input.addEventListener('change', function () {
+      setReadonly(selectsOf(formOf(input)));
+    });
+  }
+
+  function bindDatepicker(input) {
+    // Same format as the former datepicker (mm/dd/yy).
+    window.flatpickr(input, {
+      dateFormat: 'm/d/Y',
+      allowInput: true,
+      onClose: function () {
+        // Make all form elements readonly. AJAX will remove this attribute.
+        setReadonly(formOf(input).querySelectorAll('input, select, textarea, button'));
+      }
+    });
+  }
+
+  function bindAddFilters(link) {
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      showFilters(formOf(link));
+      link.classList.add('hidden');
+    });
+  }
+
+  function bindCloseFilters(link) {
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      hideFilters(formOf(link));
+      link.classList.add('hidden');
+    });
+  }
+
+  function bindSelect(select) {
+    select.addEventListener('change', function () {
+      setReadonly(selectsOf(formOf(select)));
+    });
+  }
+
+  function bindFilterRemove(link) {
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      const form = formOf(link);
+      const filter = form.parentElement && form.parentElement.closest('.filter');
+      if (filter) filter.remove();
+      unselectOption(form, link.dataset.id);
+      if (!form.querySelector('.filter')) {
+        form.querySelector('.filters-main-wrapper').classList.add('hidden');
+      }
+      submit(form);
+    });
+  }
+
+  function bindClear(link) {
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      const form = formOf(link);
+      form.querySelectorAll('.filters-main-wrapper a.remove').forEach(function (remove) {
+        unselectOption(form, remove.dataset.id);
+      });
+      submit(form);
+    });
+  }
+
+  // Handle preferred location.
+  function applyPreferredBranch(form) {
+    setTimeout(function () {
+      const preferred_branch = getCookie('openy_preferred_branch');
+      const hasLocation = new URLSearchParams(window.location.search).has('location');
+      const select = form.querySelector('.js-form-item-location select');
+      if (hasLocation || preferred_branch === null || !select) return;
+      select.value = preferred_branch;
+      select.dispatchEvent(new Event('change', {bubbles: true}));
+    }, 0);
+  }
+
+  function prevWeekHidden(input) {
+    const parts = input.value.split('/');
+    const filterDate = new Date(parts[2], parts[0] - 1, parts[1]);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today >= filterDate;
+  }
+
+  function togglePrevWeek(group, input) {
+    // Only one of the page templates has the previous week link.
+    const prevWeek = group.querySelector('.prev-week');
+    if (prevWeek) {
+      prevWeek.classList.toggle('hidden', prevWeekHidden(input));
+    }
+  }
+
+  function shiftDate(input, link) {
+    const parts = input.value.split('/');
+    const date = new Date(parts[2], parts[0] - 1, parts[1]);
+    if (link.classList.contains('prev-week')) {
+      date.setDate(date.getDate() - 7);
+    }
+    if (link.classList.contains('next-week')) {
+      date.setDate(date.getDate() + 7);
+    }
+    input.value = date.format('mm/dd/yyyy');
+  }
+
+  function bindSessionsGroup(group) {
+    const form = document.querySelector(FORM_SELECTOR);
+    const input = form && form.querySelector('input[name="date"]');
+    if (!input) return;
+
+    togglePrevWeek(group, input);
+
+    group.querySelectorAll('.week-control').forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (link.classList.contains('week-control-processing')) return;
+        shiftDate(input, link);
+        submit(form);
+        link.classList.add('week-control-processing');
+        togglePrevWeek(group, input);
       });
     });
-      $('.schedule-sessions-group-slider').each(function() {
-        var view = $(this);
+  }
 
-        // Initialize Slick.
-        if (!view.hasClass('slick-initialized')) {
-          view.slick({
-            dots: true,
-            infinite: true,
-            speed: 300,
-            slidesToShow: 3,
-            slidesToScroll: 3,
-            prevArrow: '<button type="button" class="slick-prev" value="' + Drupal.t('Previous') + '" title="' + Drupal.t('Previous') + '">' + Drupal.t('Previous') + '<i class="fa fa-chevron-left" aria-hidden="true"></i></button>',
-            nextArrow: '<button type="button" class="slick-next" value="' + Drupal.t('Next') + '" title="' + Drupal.t('Next') + '">' + Drupal.t('Next') + '<i class="fa fa-chevron-right" aria-hidden="true"></i></button>',
-            customPaging: function(slider, i) {
-              return '<button type="button" data-role="none" aria-hidden="true" role="button" tabindex="' + i + '" value="' + Drupal.t('Slide set @i', {'@i': i+1}) + '" title="' + Drupal.t('Slide set @i', {'@i': i+1}) + '">' + (i+1) + '</button>';
-            },
-            responsive: [{
-              breakpoint: 992,
-              settings: {
-                slidesToShow: 2,
-                slidesToScroll: 2,
-                infinite: true,
-                arrows: true,
-                dots: true
-              }
-            }, {
-              breakpoint: 480,
-              settings: {
-                slidesToShow: 1,
-                slidesToScroll: 1,
-                infinite: true,
-                arrows: true,
-                dots: true
-              }
-            }, {
-              breakpoint: 768,
-              settings: {
-                slidesToShow: 2,
-                slidesToScroll: 2,
-                infinite: true,
-                arrows: true,
-                dots: true
-              }
-            }]
-          });
-        }
-      });
+  /**
+   * Binds the schedules search form, its datepicker and the week controls.
+   *
+   * @type {Drupal~behavior}
+   *
+   * @prop {Drupal~behaviorAttach} attach
+   *   Binds each element once, so Ajax-replaced parts of the form get fresh
+   *   handlers and the others keep theirs.
+   */
+  Drupal.behaviors.openy_schedules = {
+    attach: function (context) {
+      once('openy-schedules-ajax-success', 'html').forEach(wrapAjaxSuccess);
 
-      $('.openy-schedules-search-form').each(function() {
-        var form = $(this);
-        // Filters actions.
-        form.find('.add-filters')
-          .on('click', function(e) {
-            e.preventDefault();
-            form.find('.selects-container').removeClass('hidden-xs');
-            form.find('.close-filters').removeClass('hidden');
-            form.find('.filters-container').addClass('hidden');
-            $(this).addClass('hidden');
-          });
-        form.find('.close-filters')
-          .on('click', function(e) {
-            e.preventDefault();
-            form.find('.selects-container').addClass('hidden-xs');
-            form.find('.add-filters').removeClass('hidden');
-            form.find('.filters-container').removeClass('hidden');
-            $(this).addClass('hidden');
-          });
-
-        form.find('.js-form-type-select select')
-          .on('change', function() {
-            form.find('.js-form-type-select select').attr('readonly', true);
-          });
-
-        form.find('.filter .remove')
-          .on('click', function(e) {
-            e.preventDefault();
-            form.parents('.filter').remove();
-            form.find('select option[value="' + $(this).data('id') + '"]').attr('selected', false);
-            if (form.find('.filter').length === 0) {
-              form.find('.filters-main-wrapper').addClass('hidden');
-            }
-            form.find('.js-form-type-select select').attr('readonly', true);
-            form.find('.js-form-submit').trigger('click');
-          });
-
-        form.find('.clear')
-          .on('click', function(e) {
-            e.preventDefault();
-            form.find('.filters-main-wrapper').find('a.remove').each(function() {
-              form.find('select option[value="' + $(this).data('id') + '"]').attr('selected', false);
-            });
-            form.find('.js-form-type-select select').attr('readonly', true);
-            form.find('.js-form-submit').trigger('click');
-          });
-
-      // Handle preferred location.
-      setTimeout(function () {
-          const preferred_branch = getCookie('openy_preferred_branch');
-          const location = getUrlParams(window.location.href)['location'];
-          if (location === undefined && preferred_branch !== null) {
-            form.find('.js-form-item-location select')
-              .val(preferred_branch)
-              .trigger('change');
-          }
-        }, 0);
-      });
-
-      once('schedule-sessions-group', '.schedule-sessions-group', context).forEach(function (el) {
-        var group = $(el);
-
-        var form = $('.openy-schedules-search-form'),
-          input = form.find('input[name="date"]');
-
-        var filter_date_string = input.val().split('/'),
-          filter_date = new Date(filter_date_string[2], filter_date_string[0] - 1, filter_date_string[1]),
-          today = new Date();
-          today.setHours(0, 0, 0, 0);
-
-        if (today >= filter_date) {
-          group.find('.prev-week').addClass('hidden');
-        }
-        else {
-          group.find('.prev-week').removeClass('hidden');
-        }
-
-        group.find('.week-control').on('click', function (e) {
-          e.preventDefault();
-          if (!$(this).hasClass('week-control-processing')) {
-            var current_date = input.val().split('/'),
-              date = new Date(current_date[2], current_date[0] - 1, current_date[1]);
-
-            if ($(this).hasClass('prev-week')) {
-              date.setDate(date.getDate() - 7);
-            }
-            if ($(this).hasClass('next-week')) {
-              date.setDate(date.getDate() + 7);
-            }
-
-            var new_date = date.format('mm/dd/yyyy');
-            input.val(new_date);
-            form.find('.js-form-type-select select').attr('readonly', true);
-            form.find('.js-form-submit').trigger('click');
-            $(this).addClass('week-control-processing');
-
-            var filter_date_string = input.val().split('/'),
-              filter_date = new Date(filter_date_string[2], filter_date_string[0] - 1, filter_date_string[1]),
-              today = new Date();
-              today.setHours(0, 0, 0, 0);
-
-            if (today >= filter_date) {
-              group.find('.prev-week').addClass('hidden');
-            }
-            else {
-              group.find('.prev-week').removeClass('hidden');
-            }
-          }
-        });
-      });
+      once('openy-schedules-display', FORM_SELECTOR + ' .js-form-item-display input').forEach(bindDisplayToggle);
+      once('openy-schedules-datepicker', FORM_SELECTOR + ' input.openy-schedule-datepicker').forEach(bindDatepicker);
+      once('openy-schedules-add-filters', FORM_SELECTOR + ' .add-filters').forEach(bindAddFilters);
+      once('openy-schedules-close-filters', FORM_SELECTOR + ' .close-filters').forEach(bindCloseFilters);
+      once('openy-schedules-select', FORM_SELECTOR + ' ' + SELECT_SELECTOR).forEach(bindSelect);
+      once('openy-schedules-filter-remove', FORM_SELECTOR + ' .filter .remove').forEach(bindFilterRemove);
+      once('openy-schedules-clear', FORM_SELECTOR + ' .clear').forEach(bindClear);
+      once('openy-schedules-preferred-branch', FORM_SELECTOR).forEach(applyPreferredBranch);
+      once('schedule-sessions-group', '.schedule-sessions-group', context).forEach(bindSessionsGroup);
     }
   };
 
-  Drupal.behaviors.openy_schedules_removeUnneededAria = {
-   attach: function (context) {
-      once('remove-aria', '.schedule-sessions-group-slider .slick-slide', context).forEach(function (el) {
-        $(el).removeAttr('role');
-      });
-    }
-  };
-
-})(jQuery);
+})(Drupal, once);

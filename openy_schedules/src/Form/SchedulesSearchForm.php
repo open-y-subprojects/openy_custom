@@ -4,7 +4,6 @@ namespace Drupal\openy_schedules\Form;
 
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\HtmlCommand;
-use Drupal\Core\Ajax\InvokeCommand;
 use Drupal\Core\Datetime\DrupalDateTime;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormBase;
@@ -12,6 +11,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Url;
 use Drupal\openy_repeat\RepeatManager;
+use Drupal\openy_schedules\Ajax\SchedulesAjaxActionCommand;
 use Drupal\text\TextSummary;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -920,7 +920,7 @@ class SchedulesSearchForm extends FormBase {
     $response->addCommand(new HtmlCommand('#schedules-search-listing-wrapper .results', $formatted_results));
     $response->addCommand(new HtmlCommand('#schedules-search-form-wrapper .filters-container', $filters));
     $response->addCommand(new HtmlCommand('#schedules-search-listing-wrapper .branch-hours-wrapper', $branch_hours));
-    $response->addCommand(new InvokeCommand(NULL, 'schedulesAjaxAction', [$parameters]));
+    $response->addCommand(new SchedulesAjaxActionCommand($parameters));
     $form_state->setRebuild();
     return $response;
   }

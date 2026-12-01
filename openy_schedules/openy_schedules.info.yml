@@ -5,4 +5,5 @@ core_version_requirement: ^10 || ^11 || ^12
 version: 8.x-1.0
 package: Open Y
 dependencies:
+  - datetime_flatpickr:datetime_flatpickr
   - openy_session_instance:openy_session_instance
