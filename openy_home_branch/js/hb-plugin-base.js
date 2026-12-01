@@ -3,13 +3,57 @@
  * Location finder extension with Home Branch logic.
  */
 
-(function ($, Drupal, drupalSettings) {
+(function (Drupal) {
 
   "use strict";
 
-  $.fn.hbPlugin = function (options) {
+  /**
+   * Creates the first element of an HTML string.
+   *
+   * @param {string} html
+   *   Markup with one root element.
+   *
+   * @return {Element}
+   *   The created element, not yet in the document.
+   */
+  Drupal.homeBranch.createElement = function (html) {
+    const template = document.createElement('template');
+    template.innerHTML = html.trim();
+    return template.content.firstElementChild;
+  };
 
-    this.settings = $.extend({
+  /**
+   * Runs onChange of the plugin when its event fires on an element of its selector.
+   *
+   * @param {object} settings
+   *   Plugin settings with event, selector and onChange.
+   */
+  function listenForChanges(settings) {
+    document.addEventListener(settings.event, function (event) {
+      const el = event.target.closest ? event.target.closest(settings.selector) : null;
+      if (!el) {
+        return;
+      }
+      settings.onChange(event, el);
+      event.preventDefault();
+      event.stopPropagation();
+    });
+  }
+
+  /**
+   * Attaches a Home Branch plugin to an element.
+   *
+   * @param {Element|null} target
+   *   The element the plugin works with (its addMarkup context), or null when
+   *   the plugin creates its own markup.
+   * @param {object} options
+   *   Plugin settings; they override the defaults below.
+   *
+   * @return {object}
+   *   The plugin instance with its own copy of the settings.
+   */
+  Drupal.homeBranch.hbPlugin = function (target, options) {
+    const settings = Object.assign({
 
       // Selector that related to event (on-change, on-click).
       selector: null,
@@ -30,27 +74,23 @@
       addMarkup: function (context) {},
 
     }, options);
-
-    var self = this;
+    const plugin = { target: target, settings: settings };
 
     // Re-init plugin instance on storage update.
-    $(document).on('hb-after-storage-update', function (event, data) {
-      self.settings.init(self);
+    document.addEventListener('hb-after-storage-update', function () {
+      settings.init(plugin);
     });
 
     // Run settings.onChange function when settings.event fires.
-    if (this.settings.event && this.settings.selector) {
-      $(document).on(this.settings.event, this.settings.selector, function (event, el) {
-        self.settings.onChange(event, this);
-        return false;
-      });
+    if (settings.event && settings.selector) {
+      listenForChanges(settings);
     }
 
     // Add Markup provided by plugin instance.
-    self.settings.addMarkup(self);
-    self.settings.init(self);
+    settings.addMarkup(target);
+    settings.init(plugin);
 
-    return this;
+    return plugin;
   };
 
-})(jQuery, Drupal, drupalSettings);
+})(Drupal);
