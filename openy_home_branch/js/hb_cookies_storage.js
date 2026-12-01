@@ -3,18 +3,19 @@
  * Cookies storage JavaScript for the Open Y Home Branch module.
  */
 
-(function(Drupal, $, drupalSettings, once) {
+(function(Drupal, drupalSettings, once) {
 
   "use strict";
 
-  // Replaces core/js-cookie (removed in Drupal 12); same encoding as js-cookie.
-  var cookies = {
+  // Replaces core/js-cookie (removed in Drupal 12). Same cookie name, value and
+  // lifetime as before, so existing visitors keep their home branch.
+  const cookies = {
     get: function (name) {
-      var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
-      return m ? decodeURIComponent(m[1]) : undefined;
+      const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+      return match ? decodeURIComponent(match[1]) : undefined;
     },
     set: function (name, value, days, path) {
-      var expires = new Date(Date.now() + days * 864e5).toUTCString();
+      const expires = new Date(Date.now() + days * 864e5).toUTCString();
       document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + expires + '; path=' + path;
     }
   };
@@ -96,16 +97,16 @@
 
     // Move current data to Cookies storage.
     updateStorage: function () {
-      $(document).trigger('hb-before-storage-update', this.data);
+      document.dispatchEvent(new CustomEvent('hb-before-storage-update', { detail: this.data }));
       cookies.set('home_branch', JSON.stringify(this.data), 360, drupalSettings.path.baseUrl);
-      $(document).trigger('hb-after-storage-update', this.data);
+      document.dispatchEvent(new CustomEvent('hb-after-storage-update', { detail: this.data }));
     },
 
     // Load data from Cookies storage.
     loadFromStorage: function () {
       var data = cookies.get('home_branch');
       if (data !== undefined) {
-        return JSON.parse(cookies.get('home_branch'));
+        return JSON.parse(data);
       }
       // Return default values if storage not defined.
       return this.data;
@@ -128,11 +129,11 @@
         return;
       }
 
-      $(once('home-branch-cookies-storage', 'body',  context)).each(function () {
+      once('home-branch-cookies-storage', 'body', context).forEach(function () {
         // Init Home Branch Cookies storage on page load.
         Drupal.homeBranch.init();
       });
     }
   };
 
-})(Drupal, jQuery, drupalSettings, once);
+})(Drupal, drupalSettings, once);

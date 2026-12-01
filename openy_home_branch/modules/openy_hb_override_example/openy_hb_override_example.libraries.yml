@@ -1,7 +1,8 @@
 location_finder_override:
-  version: 0.1
+  version: 0.2
   js:
     js/hb-loc-finder-override.js: {}
   dependencies:
+    - core/drupal
     - core/drupalSettings
     - openy_home_branch/location_finder

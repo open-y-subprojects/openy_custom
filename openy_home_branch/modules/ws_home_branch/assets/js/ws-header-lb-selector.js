@@ -3,7 +3,7 @@
  * Location finder extension with Home Branch logic.
  */
 
-(function ($, Drupal, drupalSettings) {
+(function (Drupal, drupalSettings) {
 
   "use strict";
 
@@ -14,14 +14,17 @@
     name: 'hb-selector--link',
     attach: function (settings, context) {
       // Set top position for select branch link on mobile screen.
-      $('.hb-selector--link').hbPlugin(settings);
-      const header = $('.ws-header', context);
-      const resizeObserver = new ResizeObserver(entries => {
+      Drupal.homeBranch.hbPlugin(document.querySelector('.hb-selector--link'), settings);
+      const headerTop = document.querySelector('.header--top');
+      const headerBottom = document.querySelector('.header--bottom');
+      const resizeObserver = new ResizeObserver(() => {
         const positionOffset = 9;
-        const mobileHeaderHeight = $('.header--top').outerHeight() + $('.header--bottom').outerHeight() + positionOffset;
-        $('.hb-selector').css('top', mobileHeaderHeight + 'px');
+        const mobileHeaderHeight = headerTop.offsetHeight + headerBottom.offsetHeight + positionOffset;
+        document.querySelectorAll('.hb-selector').forEach(function (selector) {
+          selector.style.top = mobileHeaderHeight + 'px';
+        });
       });
-      resizeObserver.observe(document.querySelector('.header--top'));
+      resizeObserver.observe(headerTop);
     },
     settings: {
       selector: '.hb-selector--link',
@@ -34,28 +37,21 @@
         if (!this.element) {
           return;
         }
-        let selected = Drupal.homeBranch.getValue('id');
-        let locations = Drupal.homeBranch.getLocations();
-        if (selected) {
-          this.element.text(locations[selected]);
-          this.element.parent().addClass('selected');
-          this.element.attr('href', `${window.location.origin}${drupalSettings.path.baseUrl}/node/` + Drupal.homeBranch.getValue('id'));
-          this.element.removeClass('hb-selector--link');
-        }
-        else {
-          this.element.text(this.defaultTitle);
-          this.element.parent().removeClass('selected');
-          this.element.addClass('hb-selector--link');
-          this.element.attr('href', '#');
-        }
+        const selected = Drupal.homeBranch.getValue('id');
+        const locations = Drupal.homeBranch.getLocations();
+        const link = this.element;
+        link.textContent = selected ? locations[selected] : this.defaultTitle;
+        link.parentElement.classList.toggle('selected', Boolean(selected));
+        link.classList.toggle('hb-selector--link', !selected);
+        link.setAttribute('href', selected ? `${window.location.origin}${drupalSettings.path.baseUrl}/node/` + selected : '#');
       },
       onChange: function (event, el) {
         // Show HB locations modal.
         Drupal.homeBranch.showModal(true);
       },
       addMarkup: function (context) {
-        let block = $(this.targetSelector);
-        block.append('<span class="hb-selector"><i class="fas fa-map-marker-alt"></i><a class="hb-selector--branch--link">' + this.defaultTitle + '</a><a href="#" class="hb-selector--link" ><svg width="9px" height="5px" viewBox="0 0 9 5" xmlns="http://www.w3.org/2000/svg"\n' +
+        const block = document.querySelector(this.targetSelector);
+        block.insertAdjacentHTML('beforeend', '<span class="hb-selector"><i class="fas fa-map-marker-alt"></i><a class="hb-selector--branch--link">' + this.defaultTitle + '</a><a href="#" class="hb-selector--link" ><svg width="9px" height="5px" viewBox="0 0 9 5" xmlns="http://www.w3.org/2000/svg"\n' +
           '             xmlns:xlink="http://www.w3.org/1999/xlink">\n' +
           '          <title>Chevron</title>\n' +
           '          <g id="UI-KIt" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">\n' +
@@ -72,8 +68,8 @@
           '          </g>\n' +
           '        </svg></a></span>');
         // Save created element in plugin.
-        this.element = $(this.selectorBranch, block);
+        this.element = block.querySelector(this.selectorBranch);
       }
     }
   });
-})(jQuery, Drupal, drupalSettings);
+})(Drupal, drupalSettings);

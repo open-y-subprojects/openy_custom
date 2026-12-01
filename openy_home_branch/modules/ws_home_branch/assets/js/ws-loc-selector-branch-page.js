@@ -3,7 +3,7 @@
  * Location finder extension with Home Branch logic.
  */
 
-(function ($, Drupal, drupalSettings) {
+(function (Drupal, drupalSettings) {
 
   "use strict";
 
@@ -13,12 +13,17 @@
   Drupal.homeBranch.plugins.push({
     name: 'hb-loc-selector-branch-page',
     attach: function (settings) {
-      $('.node--type-branch--use-lb').hbPlugin(settings);
+      const page = document.querySelector('.node--type-branch--use-lb');
+      if (page) {
+        Drupal.homeBranch.hbPlugin(page, settings);
+      }
     },
     settings: {
       selector: '.hb-location-checkbox',
       event: 'change',
+      // The checkbox, filled by addMarkup.
       element: null,
+      // List of the selector wrappers, filled by addMarkup.
       wrapper: null,
       labelSelector: '.hb-location-checkbox-wrapper label',
       selectedText: drupalSettings.home_branch.hb_loc_selector_branch_lb_page.selectedText,
@@ -29,35 +34,35 @@
         if (!this.element) {
           return;
         }
-        let isSelected = $(this.element).val() === Drupal.homeBranch.getValue('id');
-        this.element.prop('checked', isSelected);
-        $(this.labelSelector).text(isSelected ? this.selectedText : this.notSelectedText);
-
-        this.wrapper.removeClass(this.selectedClass);
-        if (isSelected) {
-          this.wrapper.addClass(this.selectedClass);
-        }
+        const isSelected = this.element.value === Drupal.homeBranch.getValue('id');
+        this.element.checked = isSelected;
+        document.querySelectorAll(this.labelSelector).forEach(function (label) {
+          label.textContent = isSelected ? this.selectedText : this.notSelectedText;
+        }, this);
+        this.wrapper.forEach(function (wrapper) {
+          wrapper.classList.toggle(this.selectedClass, isSelected);
+        }, this);
       },
       handleChangeLink: function () {
-        $('.hb-branch-selector-change').on('click', function () {
-          Drupal.homeBranch.showModal(true);
-          return false;
+        document.querySelectorAll('.hb-branch-selector-change').forEach(function (link) {
+          link.addEventListener('click', function (event) {
+            Drupal.homeBranch.showModal(true);
+            event.preventDefault();
+          });
         });
       },
       onChange: function (event, el) {
-        if ($(el).attr('id') === this.element.attr('id')) {
+        if (el.id === this.element.id) {
           // Save selected value in сookies storage.
-          let id = ($(el).is(':checked')) ? $(el).val() : null;
-          Drupal.homeBranch.setId(id);
+          Drupal.homeBranch.setId(el.checked ? el.value : null);
         }
       },
       addMarkup: function (context) {
-        let id = context.data('hb-id');
-        let branchSelector = $(this.placeholderSelector, context);
+        const id = context.dataset.hbId;
 
         // Replace branch selector implementation by home branch alternative.
-        branchSelector.each(function () {
-          $(this).append('<div class="hb-branch-selector">' +
+        context.querySelectorAll(this.placeholderSelector).forEach(function (placeholder) {
+          placeholder.insertAdjacentHTML('beforeend', '<div class="hb-branch-selector">' +
             '<div class="hb-location-checkbox-wrapper">' +
               '<span class="hb-checkbox-wrapper">' +
                 '<input type="checkbox" value="' + id + '" id="hb-location-checkbox-' + id + '" class="hb-location-checkbox hb-location-checkbox-' + id + '">' +
@@ -66,13 +71,13 @@
             '</div>' +
             '<div class="hb-branch-selector-change-wrapper"><a class="hb-branch-selector-change" href="#">Change</a></div>' +
             '</div>');
-        });
+        }, this);
         // Save created element in plugin.
-        this.element = $('.hb-location-checkbox-' + id);
-        this.wrapper = $('.hb-branch-selector');
+        this.element = document.querySelector('.hb-location-checkbox-' + id);
+        this.wrapper = Array.from(document.querySelectorAll('.hb-branch-selector'));
         this.handleChangeLink();
       }
     }
   });
 
-})(jQuery, Drupal, drupalSettings);
+})(Drupal, drupalSettings);

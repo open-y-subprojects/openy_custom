@@ -29,9 +29,9 @@ You can find examples here - `openy_home_branch/src/Plugin/HomeBranchLibrary/*`
 
 __Front-end part__ - js libraries that provide markup or front-end logic.
 
-For convenience, was created `hb-plugin-base.js`, it provides `hbPlugin` jQuery plugin.
+For convenience, was created `hb-plugin-base.js`, it provides `Drupal.homeBranch.hbPlugin(target, options)`, plain JavaScript without jQuery. `target` is the element the plugin works with (passed to `addMarkup()` as `context`), or `null`.
 
-This jQuery plugin is customizable, so you can add your custom settings or arguments.
+This helper is customizable, so you can add your custom settings or arguments.
 
 `hbPlugin` contains some predefined properties and methods, but you can leave them empty by default. For example:
 
@@ -40,7 +40,7 @@ DOM element on the page and in case this element should react on some event -
 add this element selector to this property. Example: `selector: '.hb-location-checkbox'`.
 
 2. `event` - Event that trigger `onChange` function. Additionally to `selector` 
-you can set jQuery event, this can be `onChange` or `onClick`. Example - `event: 'change'`.
+you can set a DOM event, this can be `onChange` or `onClick`. Example - `event: 'change'`.
 
 3. `element` - Storage for created element, this is useful to access element inside functions.
 
@@ -53,13 +53,23 @@ This function is related to `selector` and `event`  properties.
 
 All those functions executed automatically:
 
-- `init()` triggered on plugin init and on `hb-after-storage-update` jQuery event
+- `init()` triggered on plugin init and on `hb-after-storage-update` DOM event (a `CustomEvent`, the data is in `event.detail`)
 
-- `onChange()` - triggered on jQuery event that was set in `event` property
+- `onChange()` - triggered on the DOM event that was set in `event` property
 
 - `addMarkup()` - triggered right before plugin init
 
 More examples you can find here - `openy_home_branch/js/hb-plugins/*`
+
+## Storage events
+
+`hb_cookies_storage.js` dispatches `hb-before-storage-update` and `hb-after-storage-update` on `document` as `CustomEvent`s. The home branch data (`id`, `dontAsk`, `lastShowTime`) is in `event.detail`. Before 5.0.0 the events were jQuery events and the data was the second argument of the handler (`function (event, data) {}`), so a listener written for 4.x that reads that argument must read `event.detail` now:
+
+```js
+document.addEventListener('hb-after-storage-update', function (event) {
+  const homeBranchId = event.detail.id;
+});
+```
 
 ## How to override plugins logic
 
@@ -74,16 +84,16 @@ Or you can attach to page your custom js file and override plugin here. Example:
    *
    * @type {Drupal~behavior}
    */
-  if (Drupal.homeBranch.plugins.length > 0) {
-    for (var key in Drupal.homeBranch.plugins) {
-      // First of all we need to find `hb-location-finder` in home branch
-      // plugins list.
-      if (Drupal.homeBranch.plugins.hasOwnProperty(key) && Drupal.homeBranch.plugins[key]['name'] === 'hb-location-finder') {
-        // Some logic here.
-      }
-    }
-  }
-})(jQuery, Drupal, drupalSettings);
+  // First of all we need to find `hb-location-finder` in home branch
+  // plugins list.
+  Drupal.homeBranch.plugins
+    .filter(function (plugin) {
+      return plugin.name === 'hb-location-finder';
+    })
+    .forEach(function (plugin) {
+      // Some logic here.
+    });
+
 ```
 
 More examples with override cases you can find in `openy_hb_override_example` sub-module.
