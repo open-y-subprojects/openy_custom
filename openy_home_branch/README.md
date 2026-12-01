@@ -61,6 +61,16 @@ All those functions executed automatically:
 
 More examples you can find here - `openy_home_branch/js/hb-plugins/*`
 
+## Storage events
+
+`hb_cookies_storage.js` dispatches `hb-before-storage-update` and `hb-after-storage-update` on `document` as `CustomEvent`s. The home branch data (`id`, `dontAsk`, `lastShowTime`) is in `event.detail`. Before 5.0.0 the events were jQuery events and the data was the second argument of the handler (`function (event, data) {}`), so a listener written for 4.x that reads that argument must read `event.detail` now:
+
+```js
+document.addEventListener('hb-after-storage-update', function (event) {
+  const homeBranchId = event.detail.id;
+});
+```
+
 ## How to override plugins logic
 
 Most HomeBranchLibrary plugins settings attached to drupalSettings, so we can override this in
