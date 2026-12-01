@@ -21,11 +21,14 @@ class OpenyModulesUninstallForm extends ModulesUninstallForm {
     // Get array of fully installed packages.
     foreach ($packages as $key => $package) {
       foreach ($package['modules'] as $module_name) {
-        $validation_reasons = array_merge($validation_reasons, $this->moduleInstaller->validateUninstall([$module_name]));
-        if ($this->moduleHandler->moduleExists($module_name)) {
-          $installed_packages[$key] = $packages[$key];
-          break;
+        // Core 12 throws for a module that is not in the file system, and
+        // packages.yml lists such modules.
+        if (!$this->moduleHandler->moduleExists($module_name)) {
+          continue;
         }
+        $validation_reasons = array_merge($validation_reasons, $this->moduleInstaller->validateUninstall([$module_name]));
+        $installed_packages[$key] = $packages[$key];
+        break;
       }
     }
     $form['filters'] = [
