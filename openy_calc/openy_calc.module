@@ -7,6 +7,7 @@
 
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
+use Drupal\openy_calc\Theme\OpenyCalcPreprocess;
 use Drupal\node\NodeInterface;
 
 /**
@@ -16,6 +17,7 @@ function openy_calc_theme() {
   return [
     'form_element_membership_type' => [
       'render element' => 'element',
+      'initial preprocess' => OpenyCalcPreprocess::class . ':preprocessFormElementMembershipType',
     ],
     'openy_calc_form_header' => [
       'variables' => [
@@ -51,15 +53,6 @@ function openy_calc_theme() {
       'template' => 'node--branch--calc-summary',
     ],
   ];
-}
-
-/**
- * Preprocess variables.
- */
-function template_preprocess_form_element_membership_type(&$variables) {
-  template_preprocess_form_element($variables);
-  $element = &$variables['element'];
-  $variables['element_variables'] = $element['#element_variables'];
 }
 
 /**
