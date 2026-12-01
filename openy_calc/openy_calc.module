@@ -57,6 +57,17 @@ function openy_calc_theme() {
 
 /**
  * Preprocess variables.
+ *
+ * Cores before 11.2 ignore 'initial preprocess' and find this function; 11.2
+ * and later skip it when the hook has an initial preprocess, and 12 never
+ * looks for it.
+ */
+function template_preprocess_form_element_membership_type(&$variables) {
+  (new OpenyCalcPreprocess())->preprocessFormElementMembershipType($variables);
+}
+
+/**
+ * Preprocess variables.
  */
 function openy_calc_preprocess_fieldset(&$variables) {
   /** @var \Drupal\Core\Template\Attribute $legend_span */
