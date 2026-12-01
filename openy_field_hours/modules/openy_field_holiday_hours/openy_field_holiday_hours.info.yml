@@ -6,3 +6,4 @@ version: 8.x-1.0
 package: Open Y
 dependencies:
   - openy_field_hours:openy_field_hours
+upgrade_tool_tracked: true

@@ -7,3 +7,4 @@ package: Open Y
 dependencies:
   - datetime_flatpickr:datetime_flatpickr
   - openy_session_instance:openy_session_instance
+upgrade_tool_tracked: true

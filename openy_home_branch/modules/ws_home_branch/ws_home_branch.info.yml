@@ -6,3 +6,4 @@ package: 'YMCA Website Services'
 dependencies:
   - openy_home_branch
   - y_lb
+upgrade_tool_tracked: true

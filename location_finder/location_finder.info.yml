@@ -8,3 +8,4 @@ dependencies:
   - openy_map:openy_map
   - openy_socrates:openy_socrates
   - openy_data_wrapper:openy_data_wrapper
+upgrade_tool_tracked: true

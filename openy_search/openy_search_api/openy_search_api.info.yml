@@ -15,3 +15,4 @@ dependencies:
   - search_api:search_api
   - search_api:search_api_db
   - search_api:search_api_solr
+upgrade_tool_tracked: true

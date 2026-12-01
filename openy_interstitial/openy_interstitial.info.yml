@@ -7,3 +7,4 @@ package: Open Y (Experimental)
 dependencies:
   - scheduler:scheduler
   - openy_node_interstitial:openy_node_interstitial
+upgrade_tool_tracked: true
