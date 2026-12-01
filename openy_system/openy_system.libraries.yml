@@ -17,7 +17,6 @@ atc_base:
     'assets/addtocalendar-master/addtocalendar.min.js': { minified: true }
     'assets/js/atc-fix.js': {}
   dependencies:
-    - core/jquery
     - core/drupal
     - core/once
 
@@ -88,7 +87,6 @@ openy_system:
   js:
     assets/js/openy_system.js: {}
   dependencies:
-    - core/jquery
     - core/drupal
     - core/once
 
@@ -112,8 +110,6 @@ openy_system.cards:
 
 openy_system.filters:
   version: 0.1
-  js:
-    assets/js/filters.js: {}
   css:
     base:
       assets/css/filters.css: {}
