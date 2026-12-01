@@ -6,7 +6,7 @@ openy_popups.autoload:
     component:
       css/popup.css: {}
   dependencies:
+    - core/drupal
     - core/drupal.dialog.ajax
-    - core/jquery
     - core/once
     - core/drupalSettings

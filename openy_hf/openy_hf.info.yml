@@ -4,3 +4,4 @@ description: Allows users to use query parameters for hiding predefined DOM elem
 core_version_requirement: ^10.3 || ^11 || ^12
 package: Open Y
 version: 8.x-1.0
+upgrade_tool_tracked: true

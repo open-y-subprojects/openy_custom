@@ -3,7 +3,7 @@
  * Location finder extension with Home Branch logic.
  */
 
-(function ($, Drupal, drupalSettings) {
+(function (Drupal, drupalSettings) {
 
   "use strict";
 
@@ -16,12 +16,17 @@
       // Attach plugin instance to branch header instead of default
       // branch selector.
       // @see openy_home_branch/js/hb-plugin-base.js
-      $('.branch-header').hbPlugin(settings);
+      const header = document.querySelector('.branch-header');
+      if (header) {
+        Drupal.homeBranch.hbPlugin(header, settings);
+      }
     },
     settings: {
       selector: '.hb-location-checkbox',
       event: 'change',
+      // List of the checkboxes, filled by addMarkup.
       element: null,
+      // List of the selector wrappers, filled by addMarkup.
       wrapper: null,
       labelSelector: '.hb-location-checkbox-wrapper label',
       selectedText: drupalSettings.home_branch.hb_loc_selector_branch_page.selectedText,
@@ -32,32 +37,35 @@
         if (!this.element) {
           return;
         }
-        var isSelected = $(this.element).val() === Drupal.homeBranch.getValue('id');
-        this.element.prop('checked', isSelected);
-        $(this.labelSelector).text(isSelected ? this.selectedText : this.notSelectedText);
-
-        this.wrapper.removeClass(this.selectedClass);
-        if (isSelected) {
-          this.wrapper.addClass(this.selectedClass);
-        }
+        const isSelected = this.element[0]?.value === Drupal.homeBranch.getValue('id');
+        this.element.forEach(function (checkbox) {
+          checkbox.checked = isSelected;
+        });
+        document.querySelectorAll(this.labelSelector).forEach(function (label) {
+          label.textContent = isSelected ? this.selectedText : this.notSelectedText;
+        }, this);
+        this.wrapper.forEach(function (wrapper) {
+          wrapper.classList.toggle(this.selectedClass, isSelected);
+        }, this);
       },
       handleChangeLink: function () {
-        $('.hb-branch-selector-change').on('click', function () {
-          Drupal.homeBranch.showModal(true);
-          return false;
+        document.querySelectorAll('.hb-branch-selector-change').forEach(function (link) {
+          link.addEventListener('click', function (event) {
+            Drupal.homeBranch.showModal(true);
+            event.preventDefault();
+            event.stopPropagation();
+          });
         });
       },
       onChange: function (event, el) {
         // Save selected value in сookies storage.
-        var id = ($(el).is(':checked')) ? $(el).val() : null;
-        Drupal.homeBranch.setId(id);
+        Drupal.homeBranch.setId(el.checked ? el.value : null);
       },
       addMarkup: function (context) {
-        var id = $(context).data('hb-id');
-        var branchSelector = $(this.placeholderSelector, context);
+        const id = context.dataset.hbId;
         // Replace branch selector implementation by home branch alternative.
-        branchSelector.each(function () {
-          $(this).replaceWith('<div class="hb-branch-selector">' +
+        context.querySelectorAll(this.placeholderSelector).forEach(function (placeholder) {
+          placeholder.outerHTML = '<div class="hb-branch-selector">' +
             '<div class="hb-location-checkbox-wrapper">' +
               '<span class="hb-checkbox-wrapper">' +
                 '<input type="checkbox" value="' + id + '" id="hb-location-checkbox-' + id + '" class="hb-location-checkbox hb-location-checkbox-' + id + '">' +
@@ -65,14 +73,14 @@
               '</span>' +
               '<span class="hb-branch-selector-change-wrapper">[<a class="hb-branch-selector-change" href="#">Change</a>]</span>' +
             '</div>' +
-          '</div>');
-        });
+          '</div>';
+        }, this);
         // Save created element in plugin.
-        this.element = $('.hb-location-checkbox-' + id);
-        this.wrapper = $('.hb-branch-selector');
+        this.element = Array.from(document.querySelectorAll('.hb-location-checkbox-' + id));
+        this.wrapper = Array.from(document.querySelectorAll('.hb-branch-selector'));
         this.handleChangeLink();
       }
     }
   });
 
-})(jQuery, Drupal, drupalSettings);
+})(Drupal, drupalSettings);

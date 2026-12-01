@@ -4,3 +4,4 @@ description: Provides a classes and services for search modules in YMCA Website 
 core_version_requirement: ^10 || ^11 || ^12
 package: YMCA Website Services
 version: 1.1.0
+upgrade_tool_tracked: true

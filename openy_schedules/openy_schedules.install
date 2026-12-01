@@ -1,0 +1,13 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the Open Y Schedules module.
+ */
+
+/**
+ * Enable the Datetime Flatpickr module, the datepicker of the schedules form.
+ */
+function openy_schedules_update_9001() {
+  \Drupal::service('module_installer')->install(['datetime_flatpickr']);
+}

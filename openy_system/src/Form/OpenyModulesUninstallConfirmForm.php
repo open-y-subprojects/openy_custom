@@ -5,6 +5,7 @@ namespace Drupal\openy_system\Form;
 use Drupal\system\Form\ModulesUninstallConfirmForm;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
  * Builds a confirmation form to uninstall selected Open Y project packages.
@@ -30,6 +31,10 @@ class OpenyModulesUninstallConfirmForm extends ModulesUninstallConfirmForm {
    */
   public function buildForm(array $form, FormStateInterface $form_state) {
     $form = parent::buildForm($form, $form_state);
+    // The parent redirects when no modules are selected.
+    if ($form instanceof RedirectResponse) {
+      return $form;
+    }
     $form['#attached']['library'][] = 'openy_system/openy_system';
     $form['actions']['submit']['#id'] = 'packages-uninstall-confirm';
     // Retrieve the list of modules and packages names from the key value store.

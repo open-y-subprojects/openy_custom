@@ -7,3 +7,4 @@ package: Open Y
 dependencies:
   - openy_map:openy_map
   - openy_socrates:openy_socrates
+upgrade_tool_tracked: true

@@ -3,7 +3,7 @@
  * Location finder extension with Home Branch logic.
  */
 
-(function ($, Drupal) {
+(function ($, Drupal, drupalSettings) {
 
   "use strict";
 
@@ -15,7 +15,7 @@
     attach: function (settings) {
       // Attach plugin instance to hb-loc-modal.
       // @see openy_home_branch/js/hb-plugin-base.js
-      $('#hb-loc-modal').hbPlugin(settings);
+      Drupal.homeBranch.hbPlugin(document.querySelector('#hb-loc-modal'), settings);
     },
     settings: {
       selector: null,
@@ -34,68 +34,67 @@
           return;
         }
 
-        var selected = Drupal.homeBranch.getValue('id');
-        var $locationList = this.element.find('#hb-locations-list');
+        const selected = Drupal.homeBranch.getValue('id');
         if (selected) {
-          $locationList.val(selected);
+          this.element.querySelector('#hb-locations-list').value = selected;
         }
       },
       appendOptions: function () {
-        var locations = Drupal.homeBranch.getLocations();
-        var $locationList = this.element.find('#hb-locations-list');
-        for (var locationId in locations) {
-          if (!locations.hasOwnProperty(locationId)) {
-            continue;
-          }
-          var locationName = locations[locationId];
-          $('<option value="' + locationId + '">' + locationName + '</option>').appendTo($locationList);
-        }
+        const locationList = this.element.querySelector('#hb-locations-list');
+        Object.entries(Drupal.homeBranch.getLocations()).forEach(function ([locationId, locationName]) {
+          locationList.insertAdjacentHTML('beforeend', '<option value="' + locationId + '">' + locationName + '</option>');
+        });
       },
       handleDontAsk: function () {
-        var $dontAskCheckbox = this.element.find('#hb-dont-ask-checkbox');
-        $dontAskCheckbox.attr('checked', Drupal.homeBranch.getValue('dontAsk'));
+        const dontAskCheckbox = this.element.querySelector('#hb-dont-ask-checkbox');
+        dontAskCheckbox.toggleAttribute('checked', Boolean(Drupal.homeBranch.getValue('dontAsk')));
       },
       bindButtons: function () {
-        let self = this;
-        let $dontAskCheckbox = self.element.find('#hb-dont-ask-checkbox');
-        this.element.find(self.btnYesSelector).on('click', function () {
-          let $locationList = self.element.find(self.listSelector);
-          let value = $locationList.val();
+        const self = this;
+        const dontAskCheckbox = self.element.querySelector('#hb-dont-ask-checkbox');
+        const onClick = function (selector, handler) {
+          self.element.querySelectorAll(selector).forEach(function (button) {
+            button.addEventListener('click', handler);
+          });
+        };
+        onClick(self.btnYesSelector, function () {
+          const value = self.element.querySelector(self.listSelector).value;
           Drupal.homeBranch.setValue('id', value === 'null' ? null : value);
-          Drupal.homeBranch.setValue('dontAsk', $dontAskCheckbox.is(':checked'));
+          Drupal.homeBranch.setValue('dontAsk', dontAskCheckbox.checked);
           self.hide();
         });
-        this.element.find(self.btnNoSelector).on('click', function () {
+        onClick(self.btnNoSelector, function () {
           self.hide();
         });
-        this.element.find('.open-learn-more').on('click', function () {
-          self.element.addClass('modal-content__learn_more');
+        onClick('.open-learn-more', function () {
+          self.element.classList.add('modal-content__learn_more');
         });
-        this.element.find('.close-learn-more').on('click', function () {
-          self.element.removeClass('modal-content__learn_more');
+        onClick('.close-learn-more', function () {
+          self.element.classList.remove('modal-content__learn_more');
         });
-        this.element.find('#hb-locations-list').on('change', function () {
+        self.element.querySelector('#hb-locations-list').addEventListener('change', function () {
           // Set don't ask checkbox on location select.
-          self.element.find('#hb-dont-ask-checkbox').prop('checked', true);
+          dontAskCheckbox.checked = true;
         });
       },
       hide: function () {
-        this.element.addClass('hidden');
-        this.element.modal('hide');
+        this.element.classList.add('hidden');
+        // Bootstrap 4 modal is a jQuery plugin.
+        $(this.element).modal('hide');
       },
       show: function (forceShow) {
-        let timestamp = Math.floor(Date.now() / 1000);
-        let lastShowTime = Drupal.homeBranch.getValue('lastShowTime');
-        let allowToShow = Number(timestamp) > Number(lastShowTime) + Number(this.delay);
+        const timestamp = Math.floor(Date.now() / 1000);
+        const lastShowTime = Drupal.homeBranch.getValue('lastShowTime');
+        const allowToShow = Number(timestamp) > Number(lastShowTime) + Number(this.delay);
         if (this.areCookiesEnabled() && (allowToShow || forceShow)) {
-          this.element.removeClass('hidden');
+          this.element.classList.remove('hidden');
           Drupal.homeBranch.setValue('lastShowTime', timestamp);
-          this.element.modal('show');
+          $(this.element).modal('show');
         }
       },
       addMarkup: function (context) {
         // Save created element in plugin.
-        this.element = $('<div id="hb-loc-modal" class="hidden">' +
+        this.element = Drupal.homeBranch.createElement('<div id="hb-loc-modal" class="hidden">' +
           '<div class="hb-loc-modal__modal" tabindex="-1" role="dialog">' +
             '<div class="modal-content">' +
               '<div class="hb-loc-modal__modal--header">' +
@@ -131,13 +130,13 @@
             '</div>' +
           '</div>' +
         '</div>');
-        $('body').append(this.element);
+        document.body.append(this.element);
         this.appendOptions();
         this.handleDontAsk();
         this.bindButtons();
 
         // Let HomeBranch know how to call the modal window.
-        var self = this;
+        const self = this;
         Drupal.homeBranch.showModal = function (force) {
           self.show(force);
         };
@@ -146,7 +145,7 @@
       areCookiesEnabled: function () {
         try {
           document.cookie = 'cookietest=1';
-          var cookiesEnabled = document.cookie.indexOf('cookietest=') !== -1;
+          const cookiesEnabled = document.cookie.indexOf('cookietest=') !== -1;
           document.cookie = 'cookietest=1; expires=Thu, 01-Jan-1970 00:00:01 GMT';
           return cookiesEnabled;
         }
@@ -157,4 +156,4 @@
     }
   });
 
-})(jQuery, Drupal);
+})(jQuery, Drupal, drupalSettings);
