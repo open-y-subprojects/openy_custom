@@ -16,6 +16,10 @@ atc_base:
   js:
     'assets/addtocalendar-master/addtocalendar.min.js': { minified: true }
     'assets/js/atc-fix.js': {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/once
 
 vue:
   version: 2.6.11
